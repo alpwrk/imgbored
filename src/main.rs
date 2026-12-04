@@ -61,7 +61,7 @@ async fn main() -> Result<()> {
     let app = routes::router(state.clone());
     let listener = TcpListener::bind(state.config.bind).await?;
     tracing::info!("listening on http://{}", state.config.bind);
-    tracing::info!("public gallery: /  |  admin dashboard: /admindash");
+    tracing::info!("public gallery: /  |  admin dashboard: /admin");
 
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())

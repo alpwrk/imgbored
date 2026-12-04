@@ -1,7 +1,7 @@
 # imgbored
 
 A text-free imageboard: public gallery on `/`, upload and delete on
-`/admindash`. Rust + axum, SQLite, server-side JPEG derivatives.
+`/admin`. Rust + axum, SQLite, server-side JPEG derivatives.
 
 The public page is nothing but images on black. The admin page shows the exact
 same gallery, but clicking an image opens it with a delete action.
@@ -18,7 +18,7 @@ First start:
 - generates 100 abstract demo images (varied resolutions and aspect ratios)
 - creates a random admin password in `data/admin_password` and prints it
 
-Open http://127.0.0.1:3000/ and http://127.0.0.1:3000/admindash
+Open http://127.0.0.1:3000/ and http://127.0.0.1:3000/admin
 (username `admin`).
 
 You can also run fully with environment variables:
@@ -60,7 +60,7 @@ cargo clippy -- -D warnings
   1600px content column exactly with zero gaps, rows vary in height and images
   in width. The final partial row is centered; leftover space is black.
 - Deleting removes the database row and both files.
-- Basic auth is applied to `/admindash` and `/api/admin/*`. Mutating requests
+- Basic auth is applied to `/admin` and `/api/admin/*`. Mutating requests
   also need the `X-Requested-With: imgbored` header, which cross-origin forms
   cannot send.
 

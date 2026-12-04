@@ -3,7 +3,7 @@ use axum::{
     extract::{DefaultBodyLimit, Multipart, Path, Request, State},
     http::{header, HeaderMap, HeaderName, HeaderValue, StatusCode},
     middleware::{self, Next},
-    response::{Html, IntoResponse, Response},
+    response::{Html, IntoResponse, Redirect, Response},
     routing::{delete, get, post},
     Json, Router,
 };
@@ -35,7 +35,7 @@ pub fn router(state: AppState) -> Router {
         .route_layer(middleware::from_fn(auth::ensure_same_origin));
 
     let admin = Router::new()
-        .route("/admindash", get(admin_dashboard))
+        .route("/admin", get(admin_dashboard))
         .merge(admin_api)
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -45,6 +45,7 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/", get(public_gallery))
         .route("/healthz", get(healthz))
+        .route("/admindash", get(redirect_admin))
         .route("/admin/logout", get(logout))
         .route("/media/{file}", get(media))
         .route("/thumb/{file}", get(thumbnail))
@@ -206,6 +207,10 @@ async fn healthz() -> &'static str {
     "ok"
 }
 
+async fn redirect_admin() -> Redirect {
+    Redirect::permanent("/admin")
+}
+
 async fn stylesheet() -> Response {
     static_asset(APP_CSS, "text/css; charset=utf-8")
 }
@@ -346,7 +351,7 @@ mod tests {
 
         let response = app
             .clone()
-            .oneshot(HttpRequest::get("/admindash").body(Body::empty()).unwrap())
+            .oneshot(HttpRequest::get("/admin").body(Body::empty()).unwrap())
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
@@ -354,7 +359,7 @@ mod tests {
 
         let response = app
             .oneshot(
-                HttpRequest::get("/admindash")
+                HttpRequest::get("/admin")
                     .header(header::AUTHORIZATION, basic_auth())
                     .body(Body::empty())
                     .unwrap(),
@@ -365,6 +370,19 @@ mod tests {
         let body = response.into_body().collect().await.unwrap().to_bytes();
         let html = String::from_utf8(body.to_vec()).unwrap();
         assert!(html.contains("adminbar"));
+    }
+
+    #[tokio::test]
+    async fn old_admin_url_redirects() {
+        let (app, _directory) = test_app().await;
+
+        let response = app
+            .oneshot(HttpRequest::get("/admindash").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
+        assert_eq!(response.headers().get(header::LOCATION).unwrap(), "/admin");
     }
 
     #[tokio::test]
