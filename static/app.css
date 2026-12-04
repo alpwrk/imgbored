@@ -15,6 +15,10 @@
   box-sizing: border-box;
 }
 
+* {
+  cursor: url("/static/cursor.png") 0 0, auto;
+}
+
 html {
   background: var(--bg);
   scrollbar-color: #2a2a2a #000;
@@ -113,7 +117,6 @@ img {
   overflow: hidden;
   background: #000;
   line-height: 0;
-  cursor: zoom-in;
 }
 
 .item img {
@@ -157,7 +160,6 @@ dialog.lightbox::backdrop {
   max-width: calc(100vw - var(--gutter) * 2);
   max-height: calc(100dvh - var(--gutter) * 2);
   object-fit: contain;
-  cursor: zoom-out;
 }
 
 body.admin .lightbox img {
@@ -182,7 +184,6 @@ body.admin .lightbox img {
   border: 1px solid var(--line);
   background: rgba(20, 20, 20, 0.92);
   color: var(--fg);
-  cursor: pointer;
   backdrop-filter: blur(12px);
 }
 
@@ -204,7 +205,6 @@ body.admin .lightbox img {
 
 .lightbox-bar button:disabled {
   opacity: 0.5;
-  cursor: default;
 }
 
 .adminbar {
@@ -256,7 +256,6 @@ body.admin .lightbox img {
 
 .adminbar button,
 .adminbar a {
-  cursor: pointer;
 }
 
 .adminbar button:hover,
@@ -276,7 +275,6 @@ body.admin .lightbox img {
 
 .adminbar button:disabled {
   opacity: 0.45;
-  cursor: default;
 }
 
 @media (max-width: 520px) {

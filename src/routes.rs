@@ -20,6 +20,7 @@ use crate::{
 const APP_CSS: &str = include_str!("../static/app.css");
 const APP_JS: &str = include_str!("../static/app.js");
 const FAVICON: &str = include_str!("../static/favicon.svg");
+const CURSOR: &[u8] = include_bytes!("../static/cursor.png");
 
 #[derive(Template)]
 #[template(path = "gallery.html")]
@@ -52,6 +53,7 @@ pub fn router(state: AppState) -> Router {
         .route("/static/app.css", get(stylesheet))
         .route("/static/app.js", get(script))
         .route("/static/favicon.svg", get(favicon))
+        .route("/static/cursor.png", get(cursor))
         .merge(admin)
         .layer(DefaultBodyLimit::max(
             state.config.max_upload_bytes + 2 * 1024 * 1024,
@@ -223,7 +225,15 @@ async fn favicon() -> Response {
     static_asset(FAVICON, "image/svg+xml")
 }
 
+async fn cursor() -> Response {
+    static_bytes(CURSOR, "image/png")
+}
+
 fn static_asset(body: &'static str, content_type: &'static str) -> Response {
+    static_bytes(body.as_bytes(), content_type)
+}
+
+fn static_bytes(body: &'static [u8], content_type: &'static str) -> Response {
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
@@ -390,6 +400,7 @@ mod tests {
         let (app, _directory) = test_app().await;
 
         let response = app
+            .clone()
             .oneshot(
                 HttpRequest::get("/static/app.css")
                     .body(Body::empty())
@@ -402,6 +413,21 @@ mod tests {
         assert_eq!(
             response.headers().get(header::CONTENT_TYPE).unwrap(),
             "text/css; charset=utf-8"
+        );
+
+        let response = app
+            .oneshot(
+                HttpRequest::get("/static/cursor.png")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/png"
         );
     }
 
