@@ -30,7 +30,7 @@ body {
 }
 
 body.admin {
-  padding-bottom: 0;
+  padding-bottom: 64px;
 }
 
 img {
@@ -194,7 +194,7 @@ body.admin .lightbox img {
   font: inherit;
   font-size: 13px;
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: 0;
   border: 1px solid var(--line);
   background: rgba(20, 20, 20, 0.92);
   color: var(--fg);
@@ -226,8 +226,9 @@ body.admin .lightbox img {
 .adminbar {
   position: fixed;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  top: auto;
+  bottom: calc(var(--gutter) * 0.6);
+  transform: translateX(-50%);
   z-index: 20;
   display: flex;
   align-items: stretch;
