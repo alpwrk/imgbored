@@ -30,7 +30,7 @@ body {
 }
 
 body.admin {
-  padding-bottom: 64px;
+  padding-bottom: 0;
 }
 
 img {
@@ -226,42 +226,53 @@ body.admin .lightbox img {
 .adminbar {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--gutter) * 0.6);
-  transform: translateX(-50%);
+  top: 50%;
+  transform: translate(-50%, -50%);
   z-index: 20;
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: stretch;
+  gap: 0;
   max-width: calc(100vw - var(--gutter) * 2);
-  padding: 6px 6px 6px 14px;
+  padding: 0;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(10, 10, 10, 0.82);
-  backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.7);
+  border-radius: 0;
+  background: rgba(10, 10, 10, 0.9);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 12px 60px rgba(0, 0, 0, 0.8);
   color: var(--muted);
 }
 
-.adminbar .status {
-  padding-right: 6px;
+.adminbar .status,
+.adminbar button,
+.adminbar a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 240px;
+  padding: 13px 16px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.adminbar > :last-child {
+  border-right: 0;
+}
+
+.adminbar .status {
+  min-width: 92px;
+  color: var(--muted);
 }
 
 .adminbar button,
 .adminbar a {
-  font: inherit;
-  font-size: 12px;
-  color: var(--fg);
-  background: transparent;
-  border: 0;
-  border-radius: 999px;
-  padding: 7px 12px;
   cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
 }
 
 .adminbar button:hover,
@@ -285,12 +296,15 @@ body.admin .lightbox img {
 }
 
 @media (max-width: 520px) {
-  .adminbar .status {
-    display: none;
+  .adminbar .status,
+  .adminbar button,
+  .adminbar a {
+    padding: 11px 10px;
+    font-size: 11px;
   }
 
-  .adminbar {
-    padding-left: 6px;
+  .adminbar .status {
+    min-width: 0;
   }
 }
 
