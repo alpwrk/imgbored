@@ -18,6 +18,7 @@
 html {
   background: var(--bg);
   scrollbar-color: #2a2a2a #000;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -38,9 +39,9 @@ img {
   user-select: none;
 }
 
+:focus,
 :focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.9);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .wrap {
@@ -120,23 +121,6 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.item::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0);
-  transition: box-shadow 140ms ease;
-}
-
-.item:hover::after {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
-}
-
-body.admin .item:hover::after {
-  box-shadow: inset 0 0 0 2px rgba(255, 59, 48, 0.9);
 }
 
 body:has(dialog[open]) {
