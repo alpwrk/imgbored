@@ -25,6 +25,20 @@
   let lastWidth = 0;
   let frame = 0;
 
+  const COLUMN_WEIGHTS = {
+    1: [1],
+    2: [1.12, 0.94],
+    3: [1.18, 0.92, 1.08],
+    4: [1.24, 0.94, 1.12, 0.9],
+  };
+
+  function columnCount(width) {
+    if (width >= 1250) return 4;
+    if (width >= 820) return 3;
+    if (width >= 420) return 2;
+    return 1;
+  }
+
   function scheduleLayout() {
     if (frame) return;
     frame = requestAnimationFrame(layout);
@@ -32,88 +46,48 @@
 
   function layout() {
     frame = 0;
-    const width = Math.floor(gallery.getBoundingClientRect().width);
+    const width = gallery.getBoundingClientRect().width;
     if (width < 40) return;
-    lastWidth = width;
+    lastWidth = Math.floor(width);
 
-    const target = Math.max(140, Math.min(320, width / 5));
-    const min = target * 0.68;
-    const max = target * 1.28;
+    const count = columnCount(width);
+    const weights = COLUMN_WEIGHTS[count];
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
 
-    const count = items.length;
-    const sums = new Float64Array(count + 1);
+    const columns = [];
+    let remaining = width;
+
     for (let index = 0; index < count; index += 1) {
-      sums[index + 1] = sums[index] + items[index].ratio;
+      const isLast = index === count - 1;
+      const columnWidth = isLast
+        ? remaining
+        : Math.round(((width * weights[index]) / totalWeight) * 100) / 100;
+      remaining -= columnWidth;
+
+      const element = document.createElement('div');
+      element.className = 'column';
+      element.style.width = `${columnWidth}px`;
+      columns.push({ element, width: columnWidth, height: 0 });
     }
 
-    const rows = [];
-    let start = 0;
+    for (const item of items) {
+      const ratio = Number.isFinite(item.ratio) && item.ratio > 0 ? item.ratio : 1;
 
-    while (start < count) {
-      let best = -1;
-      let bestDiff = Infinity;
-      let last = start;
-
-      for (let end = start; end < count; end += 1) {
-        const height = width / (sums[end + 1] - sums[start]);
-        last = end;
-        if (height >= min && height <= max) {
-          const difference = Math.abs(height - target);
-          if (difference < bestDiff) {
-            bestDiff = difference;
-            best = end;
-          }
-        }
-        if (height < min) break;
-        if (height <= target) break;
+      let shortest = columns[0];
+      for (const column of columns) {
+        if (column.height < shortest.height) shortest = column;
       }
 
-      const end = best >= 0 ? best : last;
-      const totalRatio = sums[end + 1] - sums[start];
-      let height = width / totalRatio;
-      let fillsWidth = true;
+      const height = Math.round((shortest.width / ratio) * 100) / 100;
 
-      if (height > max) {
-        height = max;
-        fillsWidth = false;
-      } else if (height < min && end > start) {
-        height = min;
-        fillsWidth = false;
-      }
-
-      rows.push({ start, end, height, fillsWidth });
-      start = end + 1;
+      item.el.style.width = '100%';
+      item.el.style.height = `${height}px`;
+      shortest.element.append(item.el);
+      shortest.height += height;
     }
 
-    const fragment = document.createDocumentFragment();
     gallery.classList.add('ready');
-
-    for (const row of rows) {
-      const rowElement = document.createElement('div');
-      rowElement.className = 'row';
-      const height = Math.round(row.height * 100) / 100;
-      rowElement.style.height = `${height}px`;
-
-      let used = 0;
-      for (let index = row.start; index <= row.end; index += 1) {
-        const item = items[index];
-        const isLast = index === row.end;
-        let itemWidth = Math.round(height * item.ratio * 100) / 100;
-
-        if (row.fillsWidth && isLast) {
-          itemWidth = Math.max(1, Math.round((width - used) * 100) / 100);
-        }
-
-        item.el.style.width = `${itemWidth}px`;
-        item.el.style.height = `${height}px`;
-        used += itemWidth;
-        rowElement.append(item.el);
-      }
-
-      fragment.append(rowElement);
-    }
-
-    gallery.replaceChildren(fragment);
+    gallery.replaceChildren(...columns.map((column) => column.element));
   }
 
   if ('ResizeObserver' in window) {
