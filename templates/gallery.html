@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  {% if admin %}<meta name="robots" content="noindex, nofollow">{% endif %}
+  <title>imgbored</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body{% if admin %} class="admin" data-admin="true"{% endif %}>
+  <main class="wrap">
+    <div id="gallery" class="gallery">
+      {% for image in images %}
+      <figure class="item" data-id="{{ image.id }}" data-full="/media/{{ image.id }}.jpg">
+        <img
+          src="/thumb/{{ image.id }}.jpg"
+          width="{{ image.thumb_width }}"
+          height="{{ image.thumb_height }}"
+          alt=""
+          {% if loop.index <= 6 %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}
+          decoding="async">
+      </figure>
+      {% endfor %}
+    </div>
+  </main>
+
+  <dialog id="lightbox" class="lightbox">
+    <img id="lightbox-img" alt="" decoding="async">
+    {% if admin %}
+    <div class="lightbox-bar">
+      <button id="delete-btn" class="danger" type="button">Delete</button>
+    </div>
+    {% endif %}
+  </dialog>
+
+  {% if admin %}
+  <div class="adminbar">
+    <span class="status" id="status">{{ images.len() }} images</span>
+    <button id="upload-btn" class="primary" type="button">Add images</button>
+    <a href="/admin/logout" title="Close the browser to fully clear basic auth credentials">Log out</a>
+  </div>
+
+  <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+
+  <div id="dropzone" class="dropzone" hidden><span>Drop images to upload</span></div>
+
+  <div id="toast" class="toast" hidden></div>
+  {% endif %}
+</body>
+</html>

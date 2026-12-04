@@ -1,0 +1,329 @@
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --fg: #f2f2f2;
+  --muted: rgba(242, 242, 242, 0.55);
+  --line: rgba(255, 255, 255, 0.14);
+  --danger: #ff3b30;
+  --gutter: clamp(16px, 3.5vw, 48px);
+  --content: 1600px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  scrollbar-color: #2a2a2a #000;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.admin {
+  padding-bottom: 64px;
+}
+
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 2px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: calc(var(--content) + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: var(--gutter);
+}
+
+.gallery {
+  width: 100%;
+}
+
+/* Fallback when JavaScript is unavailable: gap-free masonry columns. */
+.gallery:not(.ready) {
+  column-count: 4;
+  column-gap: 0;
+}
+
+@media (max-width: 1200px) {
+  .gallery:not(.ready) {
+    column-count: 3;
+  }
+}
+
+@media (max-width: 820px) {
+  .gallery:not(.ready) {
+    column-count: 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .gallery:not(.ready) {
+    column-count: 1;
+  }
+}
+
+.gallery:not(.ready) .item {
+  width: 100%;
+}
+
+.gallery:not(.ready) .item img {
+  width: 100%;
+  height: auto;
+}
+
+.gallery.ready {
+  display: flow-root;
+}
+
+.row {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+  line-height: 0;
+  cursor: zoom-in;
+}
+
+.item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0);
+  transition: box-shadow 140ms ease;
+}
+
+.item:hover::after {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+body.admin .item:hover::after {
+  box-shadow: inset 0 0 0 2px rgba(255, 59, 48, 0.9);
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog.lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--gutter);
+  border: 0;
+  background: rgba(0, 0, 0, 0.97);
+  color: var(--fg);
+}
+
+dialog.lightbox[open] {
+  display: grid;
+  place-items: center;
+}
+
+dialog.lightbox::backdrop {
+  background: #000;
+}
+
+.lightbox img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(100vw - var(--gutter) * 2);
+  max-height: calc(100dvh - var(--gutter) * 2);
+  object-fit: contain;
+  cursor: zoom-out;
+}
+
+body.admin .lightbox img {
+  max-height: calc(100dvh - var(--gutter) * 2 - 64px);
+}
+
+.lightbox-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--gutter) * 0.75);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lightbox-bar button {
+  font: inherit;
+  font-size: 13px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(20, 20, 20, 0.92);
+  color: var(--fg);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+}
+
+.lightbox-bar button:hover {
+  background: rgba(40, 40, 40, 0.95);
+}
+
+.lightbox-bar button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 600;
+}
+
+.lightbox-bar button.danger.armed {
+  background: #c40000;
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.35);
+}
+
+.lightbox-bar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.adminbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--gutter) * 0.6);
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - var(--gutter) * 2);
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.82);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.7);
+  color: var(--muted);
+}
+
+.adminbar .status {
+  padding-right: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+
+.adminbar button,
+.adminbar a {
+  font: inherit;
+  font-size: 12px;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.adminbar button:hover,
+.adminbar a:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.adminbar button.primary {
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+}
+
+.adminbar button.primary:hover {
+  background: #e4e4e4;
+}
+
+.adminbar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (max-width: 520px) {
+  .adminbar .status {
+    display: none;
+  }
+
+  .adminbar {
+    padding-left: 6px;
+  }
+}
+
+.dropzone {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.72);
+  pointer-events: none;
+}
+
+.dropzone[hidden] {
+  display: none;
+}
+
+.dropzone span {
+  padding: 32px 48px;
+  border: 2px dashed rgba(255, 255, 255, 0.4);
+  border-radius: 18px;
+  font-size: 15px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 88px;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: min(90vw, 460px);
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #1a1a1a;
+  font-size: 12px;
+}
+
+.toast[hidden] {
+  display: none;
+}

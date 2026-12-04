@@ -1,0 +1,33 @@
+[package]
+name = "imgbored"
+version = "0.1.0"
+edition = "2021"
+description = "A minimal, text-free imageboard"
+
+[dependencies]
+anyhow = "1"
+askama = "0.14"
+axum = { version = "0.8", features = ["multipart"] }
+base64 = "0.22"
+dotenvy = "0.15"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "rayon"] }
+rand = "0.9"
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite"] }
+subtle = "2"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+
+# Image decoding/encoding runs in the seed task; keep dependencies optimized in dev builds.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev]
+opt-level = 1
