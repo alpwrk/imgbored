@@ -70,6 +70,19 @@ docker compose up -d --build    # rebuild after changes
 docker compose down             # stop, keep the volume
 ```
 
+The compose build uses `network: host` for `RUN` steps. This is needed on
+hosts where containers cannot reach the host resolver (`127.0.0.53` from
+systemd-resolved), which otherwise makes `apk` fail with DNS errors. If you
+prefer a global fix, configure DNS in `/etc/docker/daemon.json` and remove that
+option.
+
+If `docker compose` fails with `permission denied` on the socket, either keep
+using `sudo` or add yourself to the docker group once:
+
+```sh
+sudo usermod -aG docker "$USER"   # then log out and back in
+```
+
 The container starts as root only to take ownership of `/data`, then drops to
 UID/GID `10001` (`imgbored`).
 

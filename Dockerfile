@@ -2,8 +2,8 @@
 
 FROM rust:1.100-alpine AS build
 
-RUN apk add --no-cache build-base
-
+# The image already ships gcc + musl-dev, which is all the bundled SQLite
+# build needs.
 WORKDIR /src
 
 # Compile dependencies first so source changes do not rebuild the whole tree.
@@ -18,7 +18,7 @@ COPY templates ./templates
 COPY static ./static
 RUN cargo build --release --locked
 
-FROM alpine:3.22
+FROM alpine:3.24
 
 RUN apk add --no-cache ca-certificates su-exec \
     && addgroup -S -g 10001 imgbored \
