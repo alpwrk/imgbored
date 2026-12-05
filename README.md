@@ -37,6 +37,67 @@ cargo test
 cargo clippy -- -D warnings
 ```
 
+## Docker
+
+A multi-stage Alpine image is included. Static assets are embedded in the
+binary; only `/data` (SQLite database and images) needs to persist.
+
+Quick start:
+
+```sh
+cp .env.example .env
+# edit .env and set ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+Open http://127.0.0.1:3000/ and http://127.0.0.1:3000/admin.
+
+- Compose publishes the port on `127.0.0.1` only. Change
+  `"127.0.0.1:3000:3000"` to `"3000:3000"` if it must be reachable from other
+  machines, and put a TLS reverse proxy in front.
+- Data lives in the `imgbored-data` volume. `docker compose down` keeps it;
+  `docker compose down -v` deletes it.
+- `SEED_DEMO` is passed through from `.env`. Set it to `0` for an empty board
+  (the compose fallback is `0` when the variable is not set at all).
+- `ADMIN_PASSWORD` is required by compose and read from `.env`.
+
+Common commands:
+
+```sh
+docker compose logs -f          # follow logs
+docker compose ps               # status and health
+docker compose up -d --build    # rebuild after changes
+docker compose down             # stop, keep the volume
+```
+
+The container starts as root only to take ownership of `/data`, then drops to
+UID/GID `10001` (`imgbored`).
+
+Backup and restore:
+
+```sh
+docker run --rm -v imgbored-data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/imgbored-data.tar.gz -C /data .
+
+docker run --rm -v imgbored-data:/data -v "$PWD":/backup alpine \
+  sh -c 'cd /data && tar xzf /backup/imgbored-data.tar.gz'
+```
+
+To use a host directory instead of the named volume, replace the volume entry
+in `compose.yaml`:
+
+```yaml
+    volumes:
+      - ./data:/data
+```
+
+Multi-arch build:
+
+```sh
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t yourname/imgbored:latest --push .
+```
+
 ## Configuration
 
 | Variable | Default | Meaning |
@@ -56,9 +117,10 @@ cargo clippy -- -D warnings
 - Uploads are validated by magic bytes (JPEG/PNG/WebP), orientation-corrected,
   and re-encoded to two JPEG derivatives: full view (max 2000px) and grid thumb
   (max 800px). Originals are discarded, so EXIF stays out of the public files.
-- The gallery is packed into justified rows on the client: every row fills the
-  1600px content column exactly with zero gaps, rows vary in height and images
-  in width. The final partial row is centered; leftover space is black.
+- The gallery is packed into variable-width masonry columns on the client:
+  columns touch with zero gaps, every image keeps its aspect ratio, and each
+  image is placed in the shortest column. The column count and widths follow
+  the viewport (4/3/2/1 columns).
 - Deleting removes the database row and both files.
 - Basic auth is applied to `/admin` and `/api/admin/*`. Mutating requests
   also need the `X-Requested-With: imgbored` header, which cross-origin forms

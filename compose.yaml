@@ -1,0 +1,24 @@
+name: imgbored
+
+services:
+  imgbored:
+    build:
+      context: .
+    image: imgbored:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      BIND_ADDR: 0.0.0.0:3000
+      DATA_DIR: /data
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required - set it in .env}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      SEED_DEMO: ${SEED_DEMO:-0}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      - imgbored-data:/data
+
+volumes:
+  imgbored-data:
+    name: imgbored-data
