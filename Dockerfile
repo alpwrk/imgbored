@@ -17,9 +17,8 @@ COPY src ./src
 COPY templates ./templates
 COPY static ./static
 # Copy preserves source mtimes, which can make Cargo consider the dummy
-# binary up to date. Drop only this package's artifacts and rebuild it.
-RUN echo "compiling imgbored binary" \
-    && cargo clean -p imgbored \
+# binary up to date. Drop only this package's release artifacts and rebuild.
+RUN cargo clean -p imgbored --release \
     && cargo build --release --locked
 
 FROM alpine:3.24
