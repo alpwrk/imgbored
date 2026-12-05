@@ -16,7 +16,10 @@ RUN mkdir src \
 COPY src ./src
 COPY templates ./templates
 COPY static ./static
-RUN cargo build --release --locked
+# Copy preserves source mtimes, which can make Cargo consider the dummy
+# binary up to date. Drop only this package's artifacts and rebuild it.
+RUN cargo clean -p imgbored \
+    && cargo build --release --locked
 
 FROM alpine:3.24
 
