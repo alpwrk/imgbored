@@ -113,8 +113,12 @@ services:
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
       SEED_DEMO: ${SEED_DEMO:-0}
       RUST_LOG: ${RUST_LOG:-info}
+      SITE_TITLE: ${SITE_TITLE:-imgbored}
+      SITE_ICON_PATH: ${SITE_ICON_PATH:-}
     volumes:
       - imgbored-data:/data
+      # Optional custom favicon; also set SITE_ICON_PATH=/data/icon.png
+      # - ./icon.png:/data/icon.png:ro
 
 volumes:
   imgbored-data:
@@ -125,10 +129,16 @@ Create a `.env` next to the compose file:
 
 ```sh
 ADMIN_PASSWORD=change-me
+SITE_TITLE=imgbored
+# SITE_ICON_PATH=/data/icon.png
 ```
 
 Start it with `docker compose up -d`. The database and images live in the
 `imgbored-data` volume; `docker compose down -v` deletes them.
+
+`SITE_TITLE` only changes the browser tab. `SITE_ICON_PATH` points to a file
+inside the container (PNG, SVG, ICO or WebP); the app serves it at `/favicon`.
+Mount your icon read-only and point the variable at it, as shown above.
 
 The compose build uses `network: host` for `RUN` steps. This is needed on
 hosts where containers cannot reach the host resolver (`127.0.0.53` from
@@ -179,6 +189,8 @@ docker buildx build --platform linux/amd64,linux/arm64 \
 | `DATA_DIR` | `data` | Database and image storage |
 | `ADMIN_USER` | `admin` | Basic auth user |
 | `ADMIN_PASSWORD` | generated | Basic auth password; if unset, a random one is stored in `$DATA_DIR/admin_password` |
+| `SITE_TITLE` | `imgbored` | Browser tab title |
+| `SITE_ICON_PATH` | embedded SVG | Path to a custom favicon inside the container (PNG/SVG/ICO/WebP) |
 | `MAX_UPLOAD_MB` | `50` | Per-file upload limit |
 | `SEED_DEMO` | `1` | Generate demo images on first start (`0` disables) |
 | `SEED_COUNT` | `100` | Number of demo images |

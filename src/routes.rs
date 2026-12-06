@@ -27,6 +27,7 @@ const CURSOR: &[u8] = include_bytes!("../static/cursor.png");
 struct GalleryTemplate {
     images: Vec<ImageRow>,
     admin: bool,
+    site_title: String,
 }
 
 pub fn router(state: AppState) -> Router {
@@ -52,8 +53,10 @@ pub fn router(state: AppState) -> Router {
         .route("/thumb/{file}", get(thumbnail))
         .route("/static/app.css", get(stylesheet))
         .route("/static/app.js", get(script))
-        .route("/static/favicon.svg", get(favicon))
+        .route("/static/favicon.svg", get(static_favicon))
         .route("/static/cursor.png", get(cursor))
+        .route("/favicon", get(favicon))
+        .route("/favicon.ico", get(favicon))
         .merge(admin)
         .layer(DefaultBodyLimit::max(
             state.config.max_upload_bytes + 2 * 1024 * 1024,
@@ -68,6 +71,7 @@ async fn public_gallery(State(state): State<AppState>) -> Result<Response, AppEr
     let html = GalleryTemplate {
         images,
         admin: false,
+        site_title: state.config.site_title.clone(),
     }
     .render()?;
     Ok(html_response(html, "no-cache"))
@@ -78,6 +82,7 @@ async fn admin_dashboard(State(state): State<AppState>) -> Result<Response, AppE
     let html = GalleryTemplate {
         images,
         admin: true,
+        site_title: state.config.site_title.clone(),
     }
     .render()?;
     Ok(html_response(html, "no-store"))
@@ -221,8 +226,70 @@ async fn script() -> Response {
     static_asset(APP_JS, "text/javascript; charset=utf-8")
 }
 
-async fn favicon() -> Response {
+async fn static_favicon() -> Response {
     static_asset(FAVICON, "image/svg+xml")
+}
+
+const MAX_ICON_BYTES: usize = 1024 * 1024;
+
+async fn favicon(State(state): State<AppState>) -> Response {
+    if let Some(path) = state.config.site_icon_path.as_ref() {
+        match tokio::fs::read(path).await {
+            Ok(bytes) if bytes.len() <= MAX_ICON_BYTES => {
+                if let Some(content_type) = icon_content_type(&bytes) {
+                    let mut headers = HeaderMap::new();
+                    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
+                    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+                    return (headers, bytes).into_response();
+                }
+                tracing::warn!(
+                    "unsupported icon format at {}, using the default",
+                    path.display()
+                );
+            }
+            Ok(_) => tracing::warn!(
+                "icon at {} is larger than 1 MiB, using the default",
+                path.display()
+            ),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                tracing::warn!(
+                    "icon at {} does not exist, using the default",
+                    path.display()
+                );
+            }
+            Err(error) => tracing::warn!(
+                "could not read icon at {}: {error}, using the default",
+                path.display()
+            ),
+        }
+    }
+
+    static_asset(FAVICON, "image/svg+xml")
+}
+
+fn icon_content_type(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
+        Some("image/png")
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Some("image/jpeg")
+    } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        Some("image/gif")
+    } else if bytes.len() >= 12 && bytes.starts_with(b"RIFF") && bytes[8..12].eq(b"WEBP") {
+        Some("image/webp")
+    } else if bytes.starts_with(&[0x00, 0x00, 0x01, 0x00]) {
+        Some("image/x-icon")
+    } else if looks_like_svg(bytes) {
+        Some("image/svg+xml")
+    } else {
+        None
+    }
+}
+
+fn looks_like_svg(bytes: &[u8]) -> bool {
+    let head = &bytes[..bytes.len().min(1024)];
+    let text = String::from_utf8_lossy(head);
+    let text = text.trim_start();
+    text.starts_with("<svg") || (text.starts_with("<?xml") && text.contains("<svg"))
 }
 
 async fn cursor() -> Response {
@@ -298,8 +365,12 @@ mod tests {
     use tower::ServiceExt;
 
     async fn test_app() -> (Router, tempfile::TempDir) {
+        test_app_with(|_| {}).await
+    }
+
+    async fn test_app_with(configure: impl FnOnce(&mut Config)) -> (Router, tempfile::TempDir) {
         let directory = tempfile::tempdir().unwrap();
-        let config = Config {
+        let mut config = Config {
             bind: "127.0.0.1:0".parse().unwrap(),
             data_dir: directory.path().to_path_buf(),
             media_dir: directory.path().join("media"),
@@ -307,10 +378,13 @@ mod tests {
             admin_user: "admin".into(),
             admin_password: "secret".into(),
             admin_password_generated: false,
+            site_title: "test board".into(),
+            site_icon_path: None,
             max_upload_bytes: 10 * 1024 * 1024,
             seed_demo: false,
             seed_count: 0,
         };
+        configure(&mut config);
         config.ensure_dirs().unwrap();
 
         let pool = db::connect(&config).await.unwrap();
@@ -352,7 +426,81 @@ mod tests {
         let body = response.into_body().collect().await.unwrap().to_bytes();
         let html = String::from_utf8(body.to_vec()).unwrap();
         assert!(html.contains("/thumb/abcdefghijkl.jpg"));
+        assert!(html.contains("<title>test board</title>"));
+        assert!(html.contains("href=\"/favicon\""));
         assert!(!html.contains("adminbar"));
+    }
+
+    #[tokio::test]
+    async fn favicon_defaults_to_embedded_svg() {
+        let (app, _directory) = test_app().await;
+
+        let response = app
+            .oneshot(HttpRequest::get("/favicon").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/svg+xml"
+        );
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        assert!(body.starts_with(b"<svg"));
+    }
+
+    #[tokio::test]
+    async fn favicon_serves_custom_file() {
+        let icons = tempfile::tempdir().unwrap();
+        let icon_path = icons.path().join("icon.png");
+
+        let image = image::RgbaImage::from_pixel(2, 2, image::Rgba([255, 0, 0, 255]));
+        let mut png = Vec::new();
+        image
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        std::fs::write(&icon_path, &png).unwrap();
+
+        let (app, _directory) = test_app_with(|config| {
+            config.site_icon_path = Some(icon_path.clone());
+        })
+        .await;
+
+        let response = app
+            .oneshot(HttpRequest::get("/favicon").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/png"
+        );
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        assert_eq!(body.as_ref(), png.as_slice());
+    }
+
+    #[tokio::test]
+    async fn favicon_falls_back_when_file_is_missing() {
+        let (app, _directory) = test_app_with(|config| {
+            config.site_icon_path = Some("/does/not/exist.png".into());
+        })
+        .await;
+
+        let response = app
+            .oneshot(
+                HttpRequest::get("/favicon.ico")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/svg+xml"
+        );
     }
 
     #[tokio::test]

@@ -178,6 +178,8 @@ mod tests {
             admin_user: "admin".into(),
             admin_password: "secret".into(),
             admin_password_generated: false,
+            site_title: "imgbored".into(),
+            site_icon_path: None,
             max_upload_bytes: 10 * 1024 * 1024,
             seed_demo: false,
             seed_count: 0,

@@ -19,6 +19,8 @@ services:
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
       SEED_DEMO: ${SEED_DEMO:-0}
       RUST_LOG: ${RUST_LOG:-info}
+      SITE_TITLE: ${SITE_TITLE:-imgbored}
+      SITE_ICON_PATH: ${SITE_ICON_PATH:-}
     volumes:
       - imgbored-data:/data
 

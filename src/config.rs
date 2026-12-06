@@ -16,6 +16,8 @@ pub struct Config {
     pub admin_user: String,
     pub admin_password: String,
     pub admin_password_generated: bool,
+    pub site_title: String,
+    pub site_icon_path: Option<PathBuf>,
     pub max_upload_bytes: usize,
     pub seed_demo: bool,
     pub seed_count: usize,
@@ -43,6 +45,18 @@ impl Config {
             None => (load_or_create_password(&data_dir)?, true),
         };
 
+        let site_title = env::var("SITE_TITLE")
+            .map(|value| value.trim().to_string())
+            .ok()
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "imgbored".to_string());
+
+        let site_icon_path = env::var("SITE_ICON_PATH")
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from);
+
         let max_upload_bytes = env::var("MAX_UPLOAD_MB")
             .ok()
             .and_then(|value| value.parse::<usize>().ok())
@@ -69,6 +83,8 @@ impl Config {
             admin_user,
             admin_password,
             admin_password_generated,
+            site_title,
+            site_icon_path,
             max_upload_bytes,
             seed_demo,
             seed_count,
