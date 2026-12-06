@@ -7,7 +7,7 @@ services:
       # Let RUN steps use the host network so apk can resolve DNS on hosts
       # where the build container cannot reach systemd-resolved (127.0.0.53).
       network: host
-    image: imgbored:latest
+    image: ghcr.io/alpwrk/imgbored:latest
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"

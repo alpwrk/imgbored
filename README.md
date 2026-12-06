@@ -70,6 +70,22 @@ docker compose up -d --build    # rebuild after changes
 docker compose down             # stop, keep the volume
 ```
 
+### Published image
+
+The GitHub Actions workflow (`.github/workflows/docker.yml`) builds and pushes
+the image to GitHub Packages on every push to `main` and for `v*` tags. The
+package is private.
+
+```sh
+docker login ghcr.io -u alpwrk          # PAT with read:packages
+docker pull ghcr.io/alpwrk/imgbored:latest
+```
+
+Tags are `latest` (default branch), `sha-<short>`, and the git tag for `v*`
+releases. `compose.yaml` already uses that image name, so local builds are
+tagged for GHCR as well. To run the published image without building, remove
+the `build:` block from the service.
+
 The compose build uses `network: host` for `RUN` steps. This is needed on
 hosts where containers cannot reach the host resolver (`127.0.0.53` from
 systemd-resolved), which otherwise makes `apk` fail with DNS errors. If you
