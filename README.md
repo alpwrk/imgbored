@@ -86,6 +86,50 @@ releases. `compose.yaml` already uses that image name, so local builds are
 tagged for GHCR as well. To run the published image without building, remove
 the `build:` block from the service.
 
+### Example compose.yaml
+
+The image is private, so log in first:
+
+```sh
+docker login ghcr.io -u alpwrk          # PAT with read:packages
+```
+
+```yaml
+name: imgbored
+
+services:
+  imgbored:
+    # Published image. Replace with `build: .` for a local build.
+    image: ghcr.io/alpwrk/imgbored:latest
+    restart: unless-stopped
+    ports:
+      # Localhost only. Use "3000:3000" plus a TLS reverse proxy to expose it.
+      - "127.0.0.1:3000:3000"
+    environment:
+      BIND_ADDR: 0.0.0.0:3000
+      DATA_DIR: /data
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      SEED_DEMO: ${SEED_DEMO:-0}
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      - imgbored-data:/data
+
+volumes:
+  imgbored-data:
+    name: imgbored-data
+```
+
+Create a `.env` next to the compose file:
+
+```sh
+ADMIN_PASSWORD=change-me
+```
+
+Start it with `docker compose up -d`. The database and images live in the
+`imgbored-data` volume; `docker compose down -v` deletes them.
+
 The compose build uses `network: host` for `RUN` steps. This is needed on
 hosts where containers cannot reach the host resolver (`127.0.0.53` from
 systemd-resolved), which otherwise makes `apk` fail with DNS errors. If you
