@@ -141,3 +141,23 @@ pub async fn mark_seeded(pool: &SqlitePool) -> Result<()> {
     .await?;
     Ok(())
 }
+
+pub async fn get_footer(pool: &SqlitePool) -> Result<String> {
+    let value: Option<String> =
+        sqlx::query_scalar("SELECT value FROM meta WHERE key = 'footer_text'")
+            .fetch_optional(pool)
+            .await?;
+    Ok(value.unwrap_or_default())
+}
+
+pub async fn set_footer(pool: &SqlitePool, text: &str) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO meta (key, value) VALUES ('footer_text', ?)
+         ON CONFLICT(key) DO UPDATE SET value = ?",
+    )
+    .bind(text)
+    .bind(text)
+    .execute(pool)
+    .await?;
+    Ok(())
+}

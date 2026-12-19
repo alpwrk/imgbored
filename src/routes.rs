@@ -28,12 +28,15 @@ struct GalleryTemplate {
     images: Vec<ImageRow>,
     admin: bool,
     site_title: String,
+    footer_text: String,
+    has_footer: bool,
 }
 
 pub fn router(state: AppState) -> Router {
     let admin_api = Router::new()
         .route("/api/admin/upload", post(upload))
         .route("/api/admin/images/{id}", delete(remove_image))
+        .route("/api/admin/footer", post(update_footer))
         .route_layer(middleware::from_fn(auth::ensure_same_origin));
 
     let admin = Router::new()
@@ -68,10 +71,14 @@ pub fn router(state: AppState) -> Router {
 
 async fn public_gallery(State(state): State<AppState>) -> Result<Response, AppError> {
     let images = db::list_images(&state.pool).await?;
+    let footer = db::get_footer(&state.pool).await?;
+    let has_footer = !footer.is_empty();
     let html = GalleryTemplate {
         images,
         admin: false,
         site_title: state.config.site_title.clone(),
+        footer_text: footer,
+        has_footer,
     }
     .render()?;
     Ok(html_response(html, "no-cache"))
@@ -79,10 +86,14 @@ async fn public_gallery(State(state): State<AppState>) -> Result<Response, AppEr
 
 async fn admin_dashboard(State(state): State<AppState>) -> Result<Response, AppError> {
     let images = db::list_images(&state.pool).await?;
+    let footer = db::get_footer(&state.pool).await?;
+    let has_footer = !footer.is_empty();
     let html = GalleryTemplate {
         images,
         admin: true,
         site_title: state.config.site_title.clone(),
+        footer_text: footer,
+        has_footer,
     }
     .render()?;
     Ok(html_response(html, "no-store"))
@@ -155,6 +166,18 @@ async fn remove_image(
     } else {
         Err(AppError::NotFound)
     }
+}
+
+async fn update_footer(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Result<Response, AppError> {
+    let text = payload
+        .get("footer_text")
+        .and_then(|v| v.as_str())
+        .unwrap_or_default();
+    db::set_footer(&state.pool, text).await?;
+    Ok(Json(serde_json::json!({ "ok": true })).into_response())
 }
 
 async fn media(
@@ -611,5 +634,49 @@ mod tests {
             .unwrap();
 
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn footer_api_requires_auth_and_works() {
+        let (app, _directory) = test_app().await;
+
+        let response = app
+            .clone()
+            .oneshot(
+                HttpRequest::post("/api/admin/footer")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"footer_text":"hello"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+
+        let response = app
+            .clone()
+            .oneshot(
+                HttpRequest::post("/api/admin/footer")
+                    .header(header::AUTHORIZATION, basic_auth())
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header("X-Requested-With", "imgbored")
+                    .body(Body::from(r#"{"footer_text":"hello world"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+
+        let public_response = app
+            .oneshot(HttpRequest::get("/").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+
+        assert_eq!(public_response.status(), StatusCode::OK);
+        let body = public_response.into_body().collect().await.unwrap().to_bytes();
+        let html = String::from_utf8(body.to_vec()).unwrap();
+        assert!(html.contains("hello world"));
+        assert!(html.contains("public-footer"));
     }
 }

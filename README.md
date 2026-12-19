@@ -4,7 +4,8 @@ A text-free imageboard: public gallery on `/`, upload and delete on
 `/admin`. Rust + axum, SQLite, server-side JPEG derivatives.
 
 The public page is nothing but images on black. The admin page shows the exact
-same gallery, but clicking an image opens it with a delete action.
+same gallery, but clicking an image opens it with a delete action and a footer
+text editor.
 
 ## Run
 
@@ -136,9 +137,14 @@ SITE_TITLE=imgbored
 Start it with `docker compose up -d`. The database and images live in the
 `imgbored-data` volume; `docker compose down -v` deletes them.
 
-`SITE_TITLE` only changes the browser tab. `SITE_ICON_PATH` points to a file
+`SITE_ICON_PATH` only changes the browser tab. `SITE_ICON_PATH` points to a file
 inside the container (PNG, SVG, ICO or WebP); the app serves it at `/favicon`.
 Mount your icon read-only and point the variable at it, as shown above.
+
+The footer text is edited from the admin dashboard (`/admin`). Click **Footer**
+in the bottom bar, type the text, and hit **Save**. The text appears centered
+below the gallery on the public page with line breaks preserved. Clear the
+field and save to remove it.
 
 The compose build uses `network: host` for `RUN` steps. This is needed on
 hosts where containers cannot reach the host resolver (`127.0.0.53` from

@@ -968,6 +968,7 @@ dependencies = [
  "image",
  "rand",
  "serde",
+ "serde_json",
  "sqlx",
  "subtle",
  "tempfile",

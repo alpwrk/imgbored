@@ -328,3 +328,96 @@ body.admin .lightbox img {
 .toast[hidden] {
   display: none;
 }
+
+.public-footer {
+  width: 100%;
+  margin-top: 48px;
+  padding: 32px 0;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+body.admin .public-footer {
+  margin-bottom: 64px;
+}
+
+.footer-editor {
+  position: fixed;
+  left: 50%;
+  bottom: 68px;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - var(--gutter) * 2);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(20, 20, 20, 0.95);
+  backdrop-filter: blur(16px);
+}
+
+.footer-editor textarea {
+  font: inherit;
+  font-size: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #111;
+  color: var(--fg);
+  resize: none;
+  min-width: 280px;
+}
+
+.footer-editor textarea:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.footer-editor button {
+  font: inherit;
+  font-size: 12px;
+  padding: 8px 14px;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.footer-editor button:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.footer-editor button.primary {
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+}
+
+.footer-editor button.primary:hover {
+  background: #e4e4e4;
+}
+
+.footer-editor button:disabled {
+  opacity: 0.45;
+}
+
+.footer-label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.footer-actions {
+  display: flex;
+  gap: 6px;
+}

@@ -169,6 +169,65 @@
   let toastTimer = 0;
   let uploading = false;
 
+  // -------------------------------------------------------------- footer editor
+
+  const footerBtn = document.getElementById('footer-btn');
+  const footerEditor = document.getElementById('footer-editor');
+  const footerTextArea = document.getElementById('footer-text');
+  const saveFooterBtn = document.getElementById('save-footer');
+  const cancelFooterBtn = document.getElementById('cancel-footer');
+
+  if (footerBtn && footerEditor) {
+    footerBtn.addEventListener('click', () => {
+      footerEditor.hidden = !footerEditor.hidden;
+      if (!footerEditor.hidden && footerTextArea) {
+        footerTextArea.focus();
+      }
+    });
+  }
+
+  function closeFooterEditor() {
+    if (footerEditor) footerEditor.hidden = true;
+  }
+
+  if (cancelFooterBtn) {
+    cancelFooterBtn.addEventListener('click', () => {
+      if (footerTextArea && footerEditor) {
+        footerTextArea.value = footerEditor.dataset.original ?? '';
+      }
+      closeFooterEditor();
+    });
+  }
+
+  if (saveFooterBtn) {
+    saveFooterBtn.addEventListener('click', async () => {
+      const text = footerTextArea?.value ?? '';
+      saveFooterBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/admin/footer', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'imgbored',
+          },
+          body: JSON.stringify({ footer_text: text }),
+        });
+
+        if (!response.ok) {
+          throw new Error((await response.text()) || response.statusText);
+        }
+
+        toast('Footer updated');
+        closeFooterEditor();
+      } catch (error) {
+        toast(`Footer update failed: ${error.message}`);
+      } finally {
+        saveFooterBtn.disabled = false;
+      }
+    });
+  }
+
   function resetDelete() {
     armed = false;
     clearTimeout(armTimer);
